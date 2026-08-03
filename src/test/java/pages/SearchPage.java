@@ -2,25 +2,43 @@ package pages;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
-/** Page object for the Wikipedia portal. Several tests bypass this and locate elements directly,
- *  which is one of the things the governance scan is expected to flag. */
+import java.time.Duration;
+
+/** Page object for the Wikipedia portal. Uses explicit waits and stable locators. */
 public class SearchPage {
 
-    private final WebDriver driver;
+    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(10);
 
-    private final By searchInput = By.xpath("//input[@id='searchInput']");
-    private final By submitButton = By.xpath("//button[@type='submit']");
+    private final WebDriver driver;
+    private final WebDriverWait wait;
+
+    private final By searchInput = By.id("searchInput");
+    private final By submitButton = By.cssSelector("button[type='submit']");
+    private final By firstHeading = By.cssSelector("#firstHeading");
 
     public SearchPage(WebDriver driver) {
         this.driver = driver;
+        this.wait = new WebDriverWait(driver, DEFAULT_TIMEOUT);
     }
 
-    public void searchFor(String term) throws InterruptedException {
+    public void searchFor(String term) {
         driver.get("https://www.wikipedia.org");
-        Thread.sleep(3000);
-        driver.findElement(searchInput).sendKeys(term);
-        driver.findElement(submitButton).click();
-        Thread.sleep(3000);
+        WebElement input = wait.until(ExpectedConditions.visibilityOfElementLocated(searchInput));
+        input.sendKeys(term);
+        WebElement submit = wait.until(ExpectedConditions.elementToBeClickable(submitButton));
+        submit.click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(firstHeading));
+    }
+
+    public By getFirstHeadingLocator() {
+        return firstHeading;
+    }
+
+    public WebDriverWait getWait() {
+        return wait;
     }
 }
