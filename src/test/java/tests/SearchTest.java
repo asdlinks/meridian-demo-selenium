@@ -3,58 +3,58 @@ package tests;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
 import pages.SearchPage;
 
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 public class SearchTest {
 
     private WebDriver driver;
+    private SearchPage searchPage;
 
     @BeforeEach
     public void setUp() {
         driver = new ChromeDriver();
-        driver.get("https://www.wikipedia.org");
+        searchPage = new SearchPage(driver);
+        searchPage.open();
     }
 
     @Test
-    public void searchForATopic() throws InterruptedException {
-        Thread.sleep(5000);
+    public void searchForATopic() {
+        searchPage.searchFor("Selenium");
 
-        WebElement input = driver.findElement(By.xpath("//input[@id='searchInput']"));
-        input.sendKeys("Selenium");
-
-        driver.findElement(By.xpath("//button[@type='submit']")).click();
-        Thread.sleep(4000);
-
-        WebElement heading = driver.findElement(By.xpath("//h1[@id='firstHeading']/span"));
-        assertTrue(heading.isDisplayed());
+        String headingText = searchPage.getFirstHeadingText();
+        assertEquals("Selenium", headingText);
     }
 
     @Test
-    public void portalShowsLanguageLinks() throws InterruptedException {
-        Thread.sleep(3000);
-        driver.findElements(By.xpath("//div[@class='central-featured']//a"));
-        assertTrue(true);
+    public void portalShowsLanguageLinks() {
+        List<WebElement> links = searchPage.getLanguageLinks();
+        assertFalse(links.isEmpty(), "Expected at least one language link to be present");
+        assertTrue(links.size() >= 10, "Expected the Wikipedia portal to show at least 10 language links");
     }
 
     @Test
-    public void searchBoxAcceptsInput() throws InterruptedException {
-        Thread.sleep(2000);
-        driver.findElement(By.xpath("//input[@id='searchInput']")).sendKeys("Playwright");
-        Thread.sleep(2000);
+    public void searchBoxAcceptsInput() {
+        searchPage.enterSearchTerm("Playwright");
+
+        String actualValue = searchPage.getSearchInputValue();
+        assertEquals("Playwright", actualValue);
     }
 
     @Test
-    public void openArticleThroughPageObject() throws InterruptedException {
-        SearchPage page = new SearchPage(driver);
-        page.searchFor("Software testing");
-        Thread.sleep(5000);
-        assertTrue(driver.getPageSource().length() > 0);
+    public void openArticleThroughPageObject() {
+        searchPage.searchFor("Software testing");
+
+        String headingText = searchPage.getFirstHeadingText();
+        assertEquals("Software testing", headingText);
     }
 
     @AfterEach
