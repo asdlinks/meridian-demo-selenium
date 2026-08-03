@@ -7,54 +7,74 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 import pages.SearchPage;
 
+import java.time.Duration;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class SearchTest {
 
     private WebDriver driver;
+    private WebDriverWait wait;
+
+    private static String baseUrl() {
+        String fromProp = System.getProperty("baseUrl");
+        if (fromProp != null && !fromProp.isEmpty()) {
+            return fromProp;
+        }
+        String fromEnv = System.getenv("BASE_URL");
+        if (fromEnv != null && !fromEnv.isEmpty()) {
+            return fromEnv;
+        }
+        return "https://staging.wikipedia.org";
+    }
 
     @BeforeEach
     public void setUp() {
         driver = new ChromeDriver();
-        driver.get("https://www.wikipedia.org");
+        wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        driver.get(baseUrl());
     }
 
     @Test
-    public void searchForATopic() throws InterruptedException {
-        Thread.sleep(5000);
-
-        WebElement input = driver.findElement(By.xpath("//input[@id='searchInput']"));
+    public void searchForATopic() {
+        WebElement input = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("input#searchInput")));
         input.sendKeys("Selenium");
 
-        driver.findElement(By.xpath("//button[@type='submit']")).click();
-        Thread.sleep(4000);
+        WebElement submit = wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("button[type='submit']")));
+        submit.click();
 
-        WebElement heading = driver.findElement(By.xpath("//h1[@id='firstHeading']/span"));
-        assertTrue(heading.isDisplayed());
+        WebElement heading = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("h1#firstHeading span")));
+        assertEquals("Selenium", heading.getText());
+        assertTrue(driver.getCurrentUrl().contains("Selenium"));
     }
 
     @Test
-    public void portalShowsLanguageLinks() throws InterruptedException {
-        Thread.sleep(3000);
-        driver.findElements(By.xpath("//div[@class='central-featured']//a"));
-        assertTrue(true);
+    public void portalShowsLanguageLinks() {
+        List<WebElement> languageLinks = wait.until(
+                ExpectedConditions.presenceOfAllElementsLocatedBy(By.cssSelector("div.central-featured a")));
+        assertTrue(languageLinks.size() > 0);
+        assertEquals("English", languageLinks.get(0).getText().split("\n")[0].trim());
     }
 
     @Test
-    public void searchBoxAcceptsInput() throws InterruptedException {
-        Thread.sleep(2000);
-        driver.findElement(By.xpath("//input[@id='searchInput']")).sendKeys("Playwright");
-        Thread.sleep(2000);
+    public void searchBoxAcceptsInput() {
+        WebElement searchInput = wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("input#searchInput")));
+        searchInput.sendKeys("Playwright");
+        assertEquals("Playwright", searchInput.getAttribute("value"));
     }
 
     @Test
-    public void openArticleThroughPageObject() throws InterruptedException {
+    public void openArticleThroughPageObject() {
         SearchPage page = new SearchPage(driver);
         page.searchFor("Software testing");
-        Thread.sleep(5000);
-        assertTrue(driver.getPageSource().length() > 0);
+        assertEquals("Software testing", page.getFirstResultText());
+        assertTrue(driver.getCurrentUrl().contains("Software_testing"));
     }
 
     @AfterEach
